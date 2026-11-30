@@ -65,34 +65,34 @@
     ((nlock &optional nmachid)) ; vars for the returned lambda function
     ((cond
         ((or (equal nlock nil) (equal nlock "none"))
-            (values lock state machid nil)  ; no lock proposed gets values
+            (list lock state machid nil)  ; no lock proposed gets values
         )
         ((equal lock "pw")  ; protective write
-            (values lock state machid nil)  ; protective write
+            (list lock state machid nil)  ; protective write
         )
         ((equal lock "bw")                  ; blocking write
-            (values lock state machid nil)
+            (list lock state machid nil)
         )
         ((equal lock "nbw")                 ; non-blocking write
             (cond
                 ((equal state "canceling")
                     (if 
                         (or (equal nlock "nbw") (equal nlock "bw"))
-                        (values nlock "granted" nmachid t)
-                        (values lock state machid nil)
+                        (list nlock "granted" nmachid t)
+                        (list lock state machid nil)
                     )
                 )
-                (t (values lock state machid nil))
+                (t (list lock state machid nil))
             )
         )
         ((equal lock "pr")                  ; protective read
             (if (equal nlock "pr")          ; allow only protective reads to be granted
-                (values nlock "granted" nmachid t)
-                (values lock state machid nil)
+                (list nlock "granted" nmachid t)
+                (list lock state machid nil)
             )
         )
-        ((values t)  ; fail safe
-            (values lock state machid nil)
+        (t  ; fail safe
+            (list lock state machid nil)
         )
     ))
 )
@@ -152,6 +152,7 @@
         :seqnum seqnum
     )
 )
+
 
 ;;; check_io
 ;;; put under file logic
