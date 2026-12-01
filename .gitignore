@@ -1,0 +1,3 @@
+# hide .vscode folder
+.vscode/*
+.vscode/alive/fasl/tmp.fasl
