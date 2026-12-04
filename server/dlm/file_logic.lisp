@@ -76,9 +76,9 @@
     (declare (type managedfile mfile))
     (with-open-file (f (getfile mfile) :if-does-not-exist nil)
         (block flushfunc ; here to allow Redundustry to return from flush early
-            (tagbody ; avoid overindentation w/ tagbody
-                (if (not (eq f nil)) ; check if f exists
-                    (let ((f_length (file-length f)))
+            (let ((f_length (file-length f)))
+                (tagbody ; avoid overindentation w/ tagbody
+                    (if (not (eq f nil)) ; check if f exists
                         ;; Check if all three are true:
                         ;;  - is d_start nonnegative?
                         ;;  - is d_end less than d_end?
@@ -87,21 +87,21 @@
                             ()
                         )
                     )
-                )
-            flengthcheck ; enter if checks in tagbody pass
-                (if (< f_length d_end)
-                    (progn
-                        (if (>= d_start f_length)
-                            ;; do nothing if d_start is at or after EOF
-                            (return-from flushfunc)
+                flengthcheck ; enter if checks in tagbody pass
+                    (if (< f_length d_end)
+                        (progn
+                            (if (>= d_start f_length)
+                                ;; do nothing if d_start is at or after EOF
+                                (return-from flushfunc)
+                            )
+                            (setq d_end f_length) ; Cap d_end to f_length
                         )
-                        (setq d_end f_length) ; Cap d_end to f_length
-                        (go flushdata)
                     )
-                )
-            flushdata
-                (
-                    ; data flushing routine here
+                    (go flushdata) ; flush data as long as program hasn't returned early
+                flushdata
+                    (
+                        ; data flushing routine here
+                    )
                 )
             )
         )
