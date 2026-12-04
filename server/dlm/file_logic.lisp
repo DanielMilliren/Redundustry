@@ -32,6 +32,10 @@
             :type integer
             :reader getfileid
         )
+        (FILESTATE
+            :type string
+            :reader getfstate
+        )
     )
     (defmethod enumlcm ((m managedfile))
         "Gets every lock compatibility matrix's parameters.
@@ -71,22 +75,33 @@
     (d_start d_end &rest mfile) 
     (declare (type managedfile mfile))
     (with-open-file (f (getfile mfile) :if-does-not-exist nil)
-        (block flushfunc
-            (if (not (eq f nil))
-                (let ((f_length (file-length f)))
-                    ;; Check if all three are true:
-                    ;;  - is d_start nonnegative?
-                    ;;  - is d_end less than d_end?
-                    (if (and (<= 0 d_start) (< d_start d_end))
-                        (if (< f_length d_end)
-                            (if (>= d_start f_length)
-                                ;; do nothing if d_start is at or after EOF
-                                (return-from flushfunc)
-                            )
-                            (setq d_end f_length) ; Cap d_end to f_length
+        (block flushfunc ; here to allow Redundustry to return from flush early
+            (tagbody ; avoid overindentation w/ tagbody
+                (if (not (eq f nil)) ; check if f exists
+                    (let ((f_length (file-length f)))
+                        ;; Check if all three are true:
+                        ;;  - is d_start nonnegative?
+                        ;;  - is d_end less than d_end?
+                        (if (and (<= 0 d_start) (< d_start d_end))
+                            (go flengthcheck)
+                            ()
                         )
-                        ()
                     )
+                )
+            flengthcheck ; enter if checks in tagbody pass
+                (if (< f_length d_end)
+                    (progn
+                        (if (>= d_start f_length)
+                            ;; do nothing if d_start is at or after EOF
+                            (return-from flushfunc)
+                        )
+                        (setq d_end f_length) ; Cap d_end to f_length
+                        (go flushdata)
+                    )
+                )
+            flushdata
+                (
+                    ; data flushing routine here
                 )
             )
         )
