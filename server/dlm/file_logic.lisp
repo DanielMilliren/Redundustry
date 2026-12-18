@@ -74,6 +74,7 @@
 ;;; https://gigamonkeys.com/book/files-and-file-io
 ;;; https://metaspec.dev/f_file-position.html
 ;;; https://metaspec.dev/chap-21.html
+;;; https://metaspec.dev/f_write-byte.html
 
 ;;; flush
 
