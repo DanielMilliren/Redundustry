@@ -4,6 +4,10 @@
 ;;; which contain lock structs, which contain
 ;;; lock compatibility matrices that can be ran.
 
+;;; Based on
+;;; https://dl.acm.org/doi/10.5555/3571885.3571958
+;;; Credit to Qi Chen et al. for SeqDLM algorithm
+
 ;;; Managed Files
 
 ;;; Technical sources:
@@ -19,22 +23,22 @@
     (
         (LOCKS 
             :type list
-            :reader getlocks
+            :reader mgetlocks
         )
         (FILEPATH
             :type file
-            :reader getfile
+            :reader mgetfile
         )
         (INMEMORY
             ;; figure out error detection
         )
         (FILEID
             :type integer
-            :reader getfileid
+            :reader mgetfileid
         )
         (FILESTATE
             :type string
-            :reader getfstate
+            :reader mgetfstate
         )
     )
     (defmethod enumlcm ((m managedfile))
@@ -53,29 +57,39 @@
     )
 )
 
+(defstruct iocommand
+    (command (string "none") :type string)
+    (params (list nil) :type list)
+)
+
 (defstruct ioreq
     "Defines the internal structure of an I/O request."
     (requestedfile (pathname "example.txt") :type pathname)
-    (readperms nil :type boolean)
-    (writeperms '(nil) :type list)
-    (machid 0 :type integer)
+    (iocommand (make-iocommand) :type iocommand)
 )
 
 ;;; Data flushing
 
 ;;; technical sources:
 ;;; https://gigamonkeys.com/book/files-and-file-io
+;;; https://metaspec.dev/f_file-position.html
+;;; https://metaspec.dev/chap-21.html
 
 ;;; flush
 
 ;;; Args:
-;;;
+;;; d_start demarcates the position that begins the section to flush.
+;;;             must be before EOF's position
+;;; d_end demarcates the first byte after the section to be flushed.
+;;;             anything past EOF's index is capped to EOF position
+;;; mfile contains a managed file.
 
 (defun flush ; usage of this is to be minimized by seqdlm algorithm
-    (d_start d_end &rest mfile) 
+    (d_start d_end mfile) 
     (declare (type managedfile mfile))
-    (with-open-file (f (getfile mfile) :if-does-not-exist nil)
+    (with-open-file (f (mgetfile mfile) :if-does-not-exist nil)
         (block flushfunc ; here to allow Redundustry to return from flush early
+            (if (not f) (return-from flushfunc)) ; f MUST exist for func to work
             (let ((f_length (file-length f)))
                 (tagbody ; avoid overindentation w/ tagbody
                     (if (not (eq f nil)) ; check if f exists
@@ -99,8 +113,11 @@
                     )
                     (go flushdata) ; flush data as long as program hasn't returned early
                 flushdata
-                    (
-                        ; data flushing routine here
+                    (loop for i from d_start below d_end ; demarcates bytes
+                        do (progn
+                            (file-position f i)
+                            (write-byte 0 f) ; Should be good for now?
+                        )
                     )
                 )
             )
