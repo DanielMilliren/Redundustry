@@ -76,6 +76,28 @@
 ;;; https://metaspec.dev/chap-21.html
 ;;; https://metaspec.dev/f_write-byte.html
 
+
+(defun checkio
+    (request m)
+    (declare
+        (type request ioreq)
+        (type managedfile mfile)
+    )
+    (loop for i in (enumlcm m) do
+        (
+            ;; check IO according to following criteria:
+            ;; if only read, then grant req if there is a PW or PR lock.
+            ;; if both read and write, then grant if there is a PW.
+            ;; if only write, then grant if there is a PW, BW, or NBW lock.
+            ;; do not grant if the lock in question is being canceled.
+
+            ;; return true if ioreq granted, nil if ioreq denied
+        )
+    )
+)
+
+;;;; Commands
+
 ;;; flush
 
 ;;; Args:
@@ -86,9 +108,13 @@
 ;;; mfile contains a managed file.
 
 (defun flush ; usage of this is to be minimized by seqdlm algorithm
-    (d_start d_end mfile) 
-    (declare (type managedfile mfile))
-    (with-open-file (f (mgetfile mfile) :if-does-not-exist nil)
+    (d_start d_end m) 
+    (declare
+        (type d_start integer)
+        (type d_end integer)
+        (type m managedfile)
+    )
+    (with-open-file (f (mgetfile m) :if-does-not-exist nil)
         (block flushfunc ; here to allow Redundustry to return from flush early
             (if (not f) (return-from flushfunc)) ; f MUST exist for func to work
             (let ((f_length (file-length f)))
@@ -123,5 +149,87 @@
                 )
             )
         )
+    )
+)
+
+(defun readsection
+    ;; head command is internally readsection with D_START as 0
+    (d_start d_end m)
+    (declare
+        (type d_start integer)
+        (type d_end integer)
+        (type m managedfile)
+    )
+    (
+        ;; read from d_start to the byte before d_end, return contents
+    )
+)
+
+(defun readfromend
+    (d_fromend d_stopat m)
+    (declare
+        (type d_fromend integer)
+        (type d_stopat integer)
+        (type m managedfile)
+    )
+    (
+        ;; read from d_fromend bytes before EOF to d_stopat bytes before EOF
+        ;; then return the contents in question.
+    )
+)
+
+(defun insertsection
+    (str d_index m)
+    (declare
+        (type str string)
+        (type d_index integer)
+        (type m managedfile)
+    )
+    (
+        ;; store contents before_index and from_index,
+        ;; reconcatenate before_index + str + from_index
+        ;; save
+        ;; return true if sucessful, log and return nil if not
+    )
+)
+
+(defun overwrite
+    (str d_index m)
+    (declare
+        (type str string)
+        (type d_index integer)
+        (type m managedfile)
+    )
+    (
+        ;; overwrite file byte-by-byte from d_index with str
+        ;; save
+        ;; return true if successful, nil if not.
+    )
+)
+
+(defun insertfromend
+    (str d_fromend m)
+    (declare
+        (type str string)
+        (type d_fromend integer)
+        (type m managedfile)
+    )
+    (
+        ;; store area fbefore the index file-length - d_fromend
+        ;; store area from the index file-length - d_fromend
+        ;; recombine as in insertsection
+        ;; append = insertfromend with d_fromend = 0
+    )
+)
+
+(defun overwritefromend
+    (str d_fromend m)
+    (declare
+        (type str string)
+        (type d_fromend integer)
+        (type m managedfile)
+    )
+    (
+        ;; overwrite from index file-length - d_fromend with str
     )
 )
